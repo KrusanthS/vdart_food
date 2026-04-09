@@ -1,23 +1,31 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getRestaurants } from '../services/api';
-
-const CUISINES = ['All', 'Indian', 'Chinese', 'Italian', 'American', 'South Indian', 'Thai', 'Street Food'];
+import { getRestaurants, getAvailableCuisines } from '../services/api';
 
 export default function Home() {
   const [restaurants, setRestaurants] = useState([]);
+  const [categories, setCategories] = useState(['All']);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [activeCuisine, setActiveCuisine] = useState('All');
+  const [activeCategory, setActiveCategory] = useState('All');
   const [minRating, setMinRating] = useState('');
   const navigate = useNavigate();
+
+  const fetchInitialData = async () => {
+    try {
+      const res = await getAvailableCuisines();
+      setCategories(['All', ...res.data]);
+    } catch (err) {
+      console.error('Failed to fetch categories:', err);
+    }
+  };
 
   const fetchRestaurants = async () => {
     setLoading(true);
     try {
       const params = {};
       if (search) params.search = search;
-      if (activeCuisine !== 'All') params.cuisine = activeCuisine;
+      if (activeCategory !== 'All') params.cuisine = activeCategory;
       if (minRating) params.rating = minRating;
       const res = await getRestaurants(params);
       setRestaurants(res.data);
@@ -28,23 +36,29 @@ export default function Home() {
     }
   };
 
-  useEffect(() => { fetchRestaurants(); }, [activeCuisine, minRating]);
+  useEffect(() => { fetchInitialData(); }, []);
+  
+  useEffect(() => {
+    const delayDebounceFn = setTimeout(() => {
+      fetchRestaurants();
+    }, 300);
+    return () => clearTimeout(delayDebounceFn);
+  }, [activeCategory, minRating, search]);
 
   const handleSearch = (e) => {
     e.preventDefault();
-    fetchRestaurants();
   };
 
   return (
     <div>
       {/* Hero */}
       <div className="hero">
-        <h1>Find the best food near you 🍕</h1>
-        <p>Order from hundreds of restaurants with fast delivery</p>
+        <h1>Delicious food, delivered fast 🍕</h1>
+        <p>Order from your favorite restaurants with lightning speed</p>
         <form className="hero-search" onSubmit={handleSearch}>
           <input
             type="text"
-            placeholder="Search restaurants, cuisines..."
+            placeholder="Search for restaurants, cuisines..."
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
@@ -55,11 +69,11 @@ export default function Home() {
       <div className="container page" style={{ paddingTop: 32 }}>
         {/* Filters Row */}
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 28, alignItems: 'center' }}>
-          {CUISINES.map(c => (
+          {categories.map(c => (
             <button
               key={c}
-              className={`tag ${activeCuisine === c ? 'active' : ''}`}
-              onClick={() => setActiveCuisine(c)}
+              className={`tag ${activeCategory === c ? 'active' : ''}`}
+              onClick={() => setActiveCategory(c)}
             >
               {c}
             </button>
@@ -94,7 +108,7 @@ export default function Home() {
             <div className="empty-state-icon">🍽️</div>
             <h3>No restaurants found</h3>
             <p>Try different filters or search terms</p>
-            <button className="btn btn-primary" onClick={() => { setSearch(''); setActiveCuisine('All'); setMinRating(''); }}>
+            <button className="btn btn-primary" onClick={() => { setSearch(''); setActiveCategory('All'); setMinRating(''); }}>
               Clear Filters
             </button>
           </div>
@@ -112,9 +126,12 @@ export default function Home() {
                 </div>
                 <div className="restaurant-card-body">
                   <h3 className="restaurant-card-name">{r.name}</h3>
-                  <div className="restaurant-card-meta" style={{ marginBottom: 8 }}>
+                  <div className="restaurant-card-meta" style={{ marginBottom: 4 }}>
                     📍 {r.location}
                   </div>
+                  <p style={{ fontSize: 13, color: 'var(--text-mid)', marginBottom: 12, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', height: 38 }}>
+                    {r.description || 'Welcome to ' + r.name + ', where we serve the finest local cuisine...'}
+                  </p>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
                     {r.cuisine?.slice(0, 3).map(c => (
                       <span key={c} className="badge badge-red" style={{ fontSize: 11 }}>{c}</span>
@@ -129,6 +146,8 @@ export default function Home() {
             ))}
           </div>
         )}
+
+
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
@@ -12,7 +12,19 @@ export default function Checkout() {
   const { dbUser, getIdToken } = useAuth();
   const navigate = useNavigate();
 
-  const [address, setAddress] = useState({ street: '', city: '', state: '', zip: '' });
+  // Load addresses from local storage specific to user
+  const loadAddresses = () => {
+    const saved = localStorage.getItem(`vdart_user_addresses_${dbUser?._id || 'guest'}`);
+    if (saved) return JSON.parse(saved);
+    return [];
+  };
+
+  const [addresses, setAddresses] = useState(loadAddresses);
+  const [selectedAddressId, setSelectedAddressId] = useState(null);
+  const [showAddressForm, setShowAddressForm] = useState(true);
+  const [editAddressId, setEditAddressId] = useState(null);
+  const [addressForm, setAddressForm] = useState({ street: '', city: '', state: '', zip: '', isPermanent: false });
+
   const [paymentMethod, setPaymentMethod] = useState(MOCK_PAYMENT_METHODS[0]);
   const [step, setStep] = useState(1); // 1: address, 2: payment, 3: success
   const [placing, setPlacing] = useState(false);
@@ -20,19 +32,42 @@ export default function Checkout() {
   const taxAmount = Math.round(totalPrice * 0.05);
   const grandTotal = totalPrice + taxAmount;
 
+  useEffect(() => {
+    localStorage.setItem(`vdart_user_addresses_${dbUser?._id || 'guest'}`, JSON.stringify(addresses));
+    if (addresses.length > 0 && !showAddressForm) {
+      if (!selectedAddressId || !addresses.find(a => a.id === selectedAddressId)) {
+        // Find permanent address or default to first
+        const perm = addresses.find(a => a.isPermanent);
+        setSelectedAddressId(perm ? perm.id : addresses[0].id);
+      }
+    }
+  }, [addresses, dbUser?._id, selectedAddressId, showAddressForm]);
+
+  useEffect(() => {
+    if (addresses.length > 0) {
+      setShowAddressForm(false);
+    }
+  }, []);
+
   const handlePlaceOrder = async () => {
-    if (!address.street || !address.city || !address.state) {
-      toast.error('Please fill in all address fields');
+    const selectedAddress = addresses.find(a => a.id === selectedAddressId);
+    if (!selectedAddress) {
+      toast.error('Please select a delivery address');
       return;
     }
     setPlacing(true);
     try {
       const orderData = {
-        userId: dbUser._id,
+        userId: dbUser?._id,
         restaurantId,
         items: cart.map(i => ({ menuId: i._id, quantity: i.quantity, price: i.price })),
         totalPrice: grandTotal,
-        address
+        address: {
+          street: selectedAddress.street,
+          city: selectedAddress.city,
+          state: selectedAddress.state,
+          zip: selectedAddress.zip
+        }
       };
       await placeOrder(orderData, getIdToken);
       setStep(3);
@@ -43,6 +78,32 @@ export default function Checkout() {
     } finally {
       setPlacing(false);
     }
+  };
+
+  const handleSaveAddress = () => {
+    if (!addressForm.street || !addressForm.city || !addressForm.state) {
+      return toast.error('Fill required address fields');
+    }
+
+    let newAddresses = [...addresses];
+
+    if (addressForm.isPermanent) {
+      newAddresses = newAddresses.map(a => ({ ...a, isPermanent: false }));
+    }
+
+    if (editAddressId) {
+      newAddresses = newAddresses.map(a => a.id === editAddressId ? { ...addressForm, id: editAddressId } : a);
+      toast.success('Address updated!');
+    } else {
+      const newId = Date.now().toString();
+      newAddresses.push({ ...addressForm, id: newId });
+      setSelectedAddressId(newId);
+      toast.success('Address added!');
+    }
+
+    setAddresses(newAddresses);
+    setShowAddressForm(false);
+    setEditAddressId(null);
   };
 
   if (step === 3) {
@@ -93,33 +154,96 @@ export default function Checkout() {
         <div>
           {step === 1 && (
             <div className="card" style={{ padding: 28 }}>
-              <h2 style={{ fontWeight: 700, marginBottom: 24 }}>📍 Delivery Address</h2>
-              <div className="form-group">
-                <label className="form-label">Street Address *</label>
-                <input className="input" placeholder="123 Main Street, Apt 4B" value={address.street}
-                  onChange={e => setAddress(a => ({ ...a, street: e.target.value }))} />
+              <div className="flex-between" style={{ marginBottom: 24 }}>
+                <h2 style={{ fontWeight: 700, margin: 0 }}>📍 Delivery Address</h2>
+                {!showAddressForm && (
+                  <button className="btn btn-outline btn-sm" onClick={() => {
+                    setAddressForm({ street: '', city: '', state: '', zip: '', isPermanent: false });
+                    setEditAddressId(null);
+                    setShowAddressForm(true);
+                  }}>+ Add New Address</button>
+                )}
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-                <div className="form-group">
-                  <label className="form-label">City *</label>
-                  <input className="input" placeholder="Bangalore" value={address.city}
-                    onChange={e => setAddress(a => ({ ...a, city: e.target.value }))} />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">State *</label>
-                  <input className="input" placeholder="Karnataka" value={address.state}
-                    onChange={e => setAddress(a => ({ ...a, state: e.target.value }))} />
-                </div>
-              </div>
-              <div className="form-group">
-                <label className="form-label">PIN Code</label>
-                <input className="input" placeholder="560001" value={address.zip}
-                  onChange={e => setAddress(a => ({ ...a, zip: e.target.value }))} />
-              </div>
-              <button className="btn btn-primary btn-lg" style={{ width: '100%', marginTop: 8 }}
-                onClick={() => { if (address.street && address.city && address.state) setStep(2); else toast.error('Fill required fields'); }}>
-                Continue to Payment →
-              </button>
+
+              {!showAddressForm && addresses.length > 0 ? (
+                <>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24 }}>
+                    {addresses.map(addr => (
+                      <div key={addr.id} style={{
+                        display: 'flex', alignItems: 'flex-start', gap: 12,
+                        background: selectedAddressId === addr.id ? '#fff8f8' : '#fafafa',
+                        border: `2px solid ${selectedAddressId === addr.id ? 'var(--primary)' : 'var(--border)'}`,
+                        borderRadius: 12, padding: '16px', cursor: 'pointer',
+                        transition: 'all 0.2s', position: 'relative'
+                      }} onClick={() => setSelectedAddressId(addr.id)}>
+                        <div style={{ flex: 1 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                            <strong>{addr.isPermanent ? '🏠 Permanent Address' : '📍 Temporary Address'}</strong>
+                            {selectedAddressId === addr.id && <span className="badge badge-green">Selected</span>}
+                          </div>
+                          <div style={{ color: 'var(--text-mid)', fontSize: 14, lineHeight: 1.5 }}>
+                            {addr.street}<br/>
+                            {addr.city}, {addr.state} {addr.zip}
+                          </div>
+                        </div>
+                        <button className="btn btn-ghost btn-sm" style={{ padding: '6px 12px' }} onClick={(e) => {
+                          e.stopPropagation();
+                          setAddressForm(addr);
+                          setEditAddressId(addr.id);
+                          setShowAddressForm(true);
+                        }}>Edit</button>
+                      </div>
+                    ))}
+                  </div>
+                  <button className="btn btn-primary btn-lg" style={{ width: '100%' }}
+                    onClick={() => { if (selectedAddressId) setStep(2); else toast.error('Select an address first'); }}>
+                    Continue to Payment →
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="form-group">
+                    <label className="form-label">Street Address *</label>
+                    <input className="input" placeholder="123 Main Street, Apt 4B" value={addressForm.street}
+                      onChange={e => setAddressForm(a => ({ ...a, street: e.target.value }))} />
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                    <div className="form-group">
+                      <label className="form-label">City *</label>
+                      <input className="input" placeholder="Bangalore" value={addressForm.city}
+                        onChange={e => setAddressForm(a => ({ ...a, city: e.target.value }))} />
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">State *</label>
+                      <input className="input" placeholder="Karnataka" value={addressForm.state}
+                        onChange={e => setAddressForm(a => ({ ...a, state: e.target.value }))} />
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">PIN Code</label>
+                    <input className="input" placeholder="560001" value={addressForm.zip}
+                      onChange={e => setAddressForm(a => ({ ...a, zip: e.target.value }))} />
+                  </div>
+                  
+                  <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <input type="checkbox" id="isPerm" checked={addressForm.isPermanent} 
+                      onChange={e => setAddressForm(a => ({ ...a, isPermanent: e.target.checked }))} 
+                      style={{ width: 18, height: 18, accentColor: 'var(--primary)' }} />
+                    <label htmlFor="isPerm" style={{ fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Save as Permanent Address</label>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 12, marginTop: 24 }}>
+                    {addresses.length > 0 && (
+                      <button className="btn btn-outline" style={{ flex: 1 }} onClick={() => setShowAddressForm(false)}>
+                        Cancel
+                      </button>
+                    )}
+                    <button className="btn btn-primary" style={{ flex: 2 }} onClick={handleSaveAddress}>
+                      {editAddressId ? 'Save Changes' : 'Save Address'}
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           )}
 

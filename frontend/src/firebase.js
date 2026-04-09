@@ -1,20 +1,24 @@
 // Firebase configuration
-// Replace with your actual Firebase project config from:
-// Firebase Console → Project Settings → Your Apps → Web App → Config
+import { initializeApp } from "firebase/app";
+import { getAuth, GoogleAuthProvider } from "firebase/auth";
+import { getAnalytics } from "firebase/analytics";
 
-import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-
+// Your web app's Firebase configuration
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "your-api-key",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "your-project.firebaseapp.com",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "your-project-id",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "your-project.appspot.com",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "your-sender-id",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || "your-app-id",
+  apiKey: "AIzaSyBu8Af0tzIQHDrLQwaoCBNUdEX79nRWSes",
+  authDomain: "food-delivery-58944.firebaseapp.com",
+  projectId: "food-delivery-58944",
+  storageBucket: "food-delivery-58944.firebasestorage.app",
+  messagingSenderId: "590456064159",
+  appId: "1:590456064159:web:febc14f0b2ccd777597aaa",
+  measurementId: "G-0TLSMK67EV"
 };
 
+// Initialize Firebase
 const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+
+// Essential exports for AuthContext.jsx
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 

@@ -1,62 +1,91 @@
-import React, { useState, useContext } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import axios from 'axios';
-import { AuthContext } from '../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
+import toast from 'react-hot-toast';
 
 const Register = () => {
-    const [formData, setFormData] = useState({ name: '', email: '', password: '', role: 'user' });
-    const [error, setError] = useState('');
-    const { login } = useContext(AuthContext);
+    const [name, setName] = useState('');
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const { register } = useAuth();
     const navigate = useNavigate();
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
-            const res = await axios.post('http://localhost:5000/api/auth/register', formData);
-            login(res.data.user, res.data.token);
+            await register(email, password);
+            toast.success('Account created successfully!');
             navigate('/');
         } catch (err) {
-            setError('Registration failed. Try again.');
+            console.error(err);
+            toast.error(err.message || 'Registration failed');
         }
     };
 
     return (
-        <div className="auth-page">
-            <div className="auth-card">
-                <h2>Create an Account</h2>
-                {error && <p className="error-message">{error}</p>}
-                <form onSubmit={handleSubmit}>
+        <div style={{
+            minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            background: 'linear-gradient(135deg, #FF4D4D 0%, #FFB3B3 100%)',
+            padding: 20
+        }}>
+            <div style={{
+                background: '#fff', borderRadius: 24, padding: '48px 40px',
+                textAlign: 'center', width: '100%', maxWidth: 440,
+                boxShadow: '0 24px 64px rgba(0,0,0,.16)'
+            }}>
+                <div style={{ fontSize: 42, fontWeight: 800, fontFamily: 'Poppins, sans-serif', color: '#FF4D4D', marginBottom: 8 }}>
+                    vdartFood<span style={{ color: '#1A1A2E' }}>.</span>
+                </div>
+                <h2 style={{ fontWeight: 700, fontSize: 20, marginBottom: 8 }}>Create an Account</h2>
+                <p style={{ color: 'var(--text-mid)', marginBottom: 32, fontSize: 14 }}>
+                    Join us for the best shopping experience
+                </p>
+
+                <form onSubmit={handleSubmit} style={{ textAlign: 'left' }}>
                     <div className="form-group">
-                        <label>Full Name</label>
+                        <label className="form-label">Full Name</label>
                         <input
                             type="text"
+                            className="input"
+                            placeholder="John Doe"
                             required
-                            value={formData.name}
-                            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
                         />
                     </div>
                     <div className="form-group">
-                        <label>Email</label>
+                        <label className="form-label">Email Address</label>
                         <input
                             type="email"
+                            className="input"
+                            placeholder="john@example.com"
                             required
-                            value={formData.email}
-                            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
                         />
                     </div>
-                    <div className="form-group">
-                        <label>Password</label>
+                    <div className="form-group" style={{ marginBottom: 32 }}>
+                        <label className="form-label">Password</label>
                         <input
                             type="password"
+                            className="input"
+                            placeholder="••••••••"
                             required
-                            value={formData.password}
-                            onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
                         />
                     </div>
-                    <button type="submit" className="auth-btn">Register</button>
+                    <button type="submit" className="btn btn-primary" style={{ width: '100%', padding: '14px' }}>
+                        Register
+                    </button>
                 </form>
-                <p className="auth-footer">
-                    Already have an account? <Link to="/login">Login here</Link>
+                
+                <p style={{ fontSize: 13, color: 'var(--text-mid)', marginTop: 32 }}>
+                    Already have an account? <Link to="/login" style={{ color: 'var(--primary)', fontWeight: 700 }}>Sign In</Link>
+                </p>
+
+                <p style={{ fontSize: 12, color: 'var(--text-light)', marginTop: 24 }}>
+                    By registering, you agree to our Terms of Service &amp; Privacy Policy.
                 </p>
             </div>
         </div>

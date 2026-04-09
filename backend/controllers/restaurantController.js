@@ -1,9 +1,18 @@
 const Restaurant = require('../models/Restaurant');
+const User = require('../models/User');
 
 exports.getRestaurants = async (req, res) => {
   try {
     const { search, cuisine, rating } = req.query;
     let filter = {};
+
+    // Do not show restaurants from unapproved sellers
+    const unapprovedSellers = await User.find({ role: 'seller', isApproved: false });
+    const unapprovedIds = unapprovedSellers.map(s => s.restaurantId).filter(id => id);
+    if (unapprovedIds.length > 0) {
+      filter._id = { $nin: unapprovedIds };
+    }
+
 
     if (search) {
       filter.$or = [
@@ -60,6 +69,15 @@ exports.deleteRestaurant = async (req, res) => {
   try {
     await Restaurant.findByIdAndDelete(req.params.id);
     res.json({ message: 'Restaurant deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+exports.getCuisines = async (req, res) => {
+  try {
+    const cuisines = await Restaurant.distinct('cuisine');
+    res.json(cuisines);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

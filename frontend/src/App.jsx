@@ -9,6 +9,10 @@ import Checkout from './pages/Checkout';
 import Orders from './pages/Orders';
 import AdminDashboard from './pages/AdminDashboard';
 import Login from './pages/Login';
+import LoginSelection from './pages/LoginSelection';
+import SellerLogin from './pages/SellerLogin';
+import SellerRegister from './pages/SellerRegister';
+import SellerDashboard from './pages/SellerDashboard';
 
 function ProtectedRoute({ children, adminOnly = false }) {
   const { user, dbUser, loading } = useAuth();
@@ -22,16 +26,32 @@ function App() {
   return (
     <BrowserRouter>
       <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
-      <Navbar />
       <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/restaurant/:id" element={<RestaurantDetails />} />
-        <Route path="/cart" element={<ProtectedRoute><Cart /></ProtectedRoute>} />
-        <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
-        <Route path="/orders" element={<ProtectedRoute><Orders /></ProtectedRoute>} />
-        <Route path="/admin" element={<ProtectedRoute adminOnly><AdminDashboard /></ProtectedRoute>} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/* Portal Selection & Direct Logins */}
+        <Route path="/login" element={<LoginSelection />} />
+        <Route path="/login/customer" element={<Login isAdmin={false} />} />
+        <Route path="/login/admin" element={<Login isAdmin={true} />} />
+        
+        {/* Seller routes — no main Navbar */}
+        <Route path="/seller/login" element={<SellerLogin />} />
+        <Route path="/seller/register" element={<SellerRegister />} />
+        <Route path="/seller/dashboard" element={<SellerDashboard />} />
+
+        {/* Main app routes — with Navbar */}
+        <Route path="*" element={
+          <>
+            <Navbar />
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/restaurant/:id" element={<RestaurantDetails />} />
+              <Route path="/cart" element={<ProtectedRoute><Cart /></ProtectedRoute>} />
+              <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
+              <Route path="/orders" element={<ProtectedRoute><Orders /></ProtectedRoute>} />
+              <Route path="/admin" element={<ProtectedRoute adminOnly><AdminDashboard /></ProtectedRoute>} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </>
+        } />
       </Routes>
     </BrowserRouter>
   );

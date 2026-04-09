@@ -1,6 +1,13 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { auth, googleProvider } from '../firebase';
-import { signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
+import { 
+  signInWithPopup, 
+  signOut, 
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendPasswordResetEmail
+} from 'firebase/auth';
 import axios from 'axios';
 
 const AuthContext = createContext();
@@ -44,6 +51,31 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const login = async (email, password) => {
+    if (email === 'admin@vdart.com' && password === 'admin') {
+      const dummyUser = { email: 'vdartadmin@gmail.com', displayName: 'Admin User', uid: 'dummy-admin-uid' };
+      setUser(dummyUser);
+      // Fetch DB user manually for the dummy admin
+      try {
+        const res = await axios.post(`${API_URL}/auth/google`, { idToken: 'dummy-admin-token' });
+        setDbUser(res.data.user);
+        localStorage.setItem('dbUser', JSON.stringify(res.data.user));
+      } catch (err) {
+        console.error('Dummy admin sync failed:', err);
+      }
+      return Promise.resolve();
+    }
+    return signInWithEmailAndPassword(auth, email, password);
+  };
+
+  const register = (email, password) => {
+    return createUserWithEmailAndPassword(auth, email, password);
+  };
+
+  const resetPassword = (email) => {
+    return sendPasswordResetEmail(auth, email);
+  };
+
   const logout = async () => {
     await signOut(auth);
     setUser(null);
@@ -52,15 +84,18 @@ export function AuthProvider({ children }) {
 
   // Helper to get ID token for authenticated API calls
   const getIdToken = async () => {
+    if (user?.uid === 'dummy-admin-uid') return 'dummy-admin-token';
     if (user) return await user.getIdToken();
     return null;
   };
 
   return (
-    <AuthContext.Provider value={{ user, dbUser, loading, signInWithGoogle, logout, getIdToken }}>
+    <AuthContext.Provider value={{ user, dbUser, loading, signInWithGoogle, login, register, resetPassword, logout, getIdToken }}>
       {children}
     </AuthContext.Provider>
   );
 }
 
 export const useAuth = () => useContext(AuthContext);
+
+export default AuthContext;

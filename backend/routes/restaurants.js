@@ -5,18 +5,17 @@ const {
   getRestaurantById, 
   createRestaurant, 
   updateRestaurant, 
-  deleteRestaurant 
+  deleteRestaurant,
+  getCuisines
 } = require('../controllers/restaurantController');
 const { auth, admin } = require('../middleware/auth');
 
-// GET /api/restaurants       - Public
-// GET /api/restaurants/:id   - Public
-// POST /api/restaurants      - Admin only
-// PUT /api/restaurants/:id   - Admin only
-// DELETE /api/restaurants/:id - Admin only
-
+// Public routes
+router.get('/cuisines', getCuisines);
 router.get('/', getRestaurants);
 router.get('/:id', getRestaurantById);
+
+// Admin only routes
 router.post('/', auth, admin, createRestaurant);
 router.put('/:id', auth, admin, updateRestaurant);
 router.delete('/:id', auth, admin, deleteRestaurant);

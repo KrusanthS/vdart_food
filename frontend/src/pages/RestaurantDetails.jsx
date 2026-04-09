@@ -50,6 +50,15 @@ export default function RestaurantDetails() {
     toast.success(`${item.name} added to cart!`);
   };
 
+  const handleBuyNow = (item) => {
+    if (restaurantId && restaurantId !== id) {
+      toast.error('Clear your cart first — items from one restaurant only!');
+      return;
+    }
+    addItem({ ...item, restaurantId: id });
+    navigate('/checkout');
+  };
+
   const getItemQty = (itemId) => {
     const found = cart.find(c => c._id === itemId);
     return found ? found.quantity : 0;
@@ -84,17 +93,21 @@ export default function RestaurantDetails() {
           background: 'linear-gradient(to top, rgba(0,0,0,.7) 0%, transparent 50%)',
           display: 'flex', alignItems: 'flex-end', padding: '24px 32px'
         }}>
-          <div style={{ color: '#fff' }}>
-            <h1 style={{ fontFamily: 'Poppins, sans-serif', fontWeight: 800, fontSize: 32, marginBottom: 4 }}>
+          <div style={{ color: '#fff', maxWidth: 800 }}>
+            <h1 style={{ fontFamily: 'Poppins, sans-serif', fontWeight: 800, fontSize: 36, marginBottom: 8 }}>
               {restaurant.name}
             </h1>
-            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-              <span className="badge badge-green">⭐ {parseFloat(restaurant.rating).toFixed(1)}</span>
-              <span style={{ opacity: .85 }}>📍 {restaurant.location}</span>
-              <div style={{ display: 'flex', gap: 6 }}>
-                {restaurant.cuisine?.map(c => (
-                  <span key={c} style={{ background: 'rgba(255,255,255,.2)', padding: '2px 10px', borderRadius: 999, fontSize: 12 }}>{c}</span>
-                ))}
+            <div style={{ display: 'flex', gap: 16, alignItems: 'center', marginBottom: 12 }}>
+              <span className="badge badge-green" style={{ fontSize: 13, padding: '4px 12px' }}>⭐ {parseFloat(restaurant.rating).toFixed(1)}</span>
+              <span style={{ fontSize: 15, fontWeight: 500 }}>📍 {restaurant.location}</span>
+            </div>
+            <p style={{ opacity: .9, fontSize: 16, lineHeight: 1.6, marginBottom: 16, color: '#f0f0f0' }}>{restaurant.description}</p>
+            <div style={{ display: 'flex', gap: 12 }}>
+              <div style={{ background: 'rgba(255,255,255,.15)', padding: '6px 14px', borderRadius: 12, fontSize: 13, border: '1px solid rgba(255,255,255,0.2)' }}>
+                📞 {restaurant.phone}
+              </div>
+              <div style={{ background: 'rgba(255,255,255,.15)', padding: '6px 14px', borderRadius: 12, fontSize: 13, border: '1px solid rgba(255,255,255,0.2)' }}>
+                🕒 {restaurant.openingHours}
               </div>
             </div>
           </div>
@@ -135,6 +148,9 @@ export default function RestaurantDetails() {
                       ) : null}
                       <button className="btn btn-primary btn-sm" onClick={() => handleAddToCart(item)}>
                         + Add
+                      </button>
+                      <button className="btn btn-outline btn-sm" style={{ marginLeft: 8 }} onClick={() => handleBuyNow(item)}>
+                        Buy Now
                       </button>
                     </div>
                   </div>
@@ -207,8 +223,11 @@ export default function RestaurantDetails() {
                         ₹{cart.reduce((sum, i) => sum + i.price * i.quantity, 0)}
                       </span>
                     </div>
-                    <button className="btn btn-primary" style={{ width: '100%' }} onClick={() => navigate('/cart')}>
+                    <button className="btn btn-primary" style={{ width: '100%', marginBottom: 8 }} onClick={() => navigate('/cart')}>
                       Go to Cart →
+                    </button>
+                    <button className="btn btn-outline" style={{ width: '100%' }} onClick={() => navigate('/checkout')}>
+                      Buy Now
                     </button>
                   </div>
                 </>

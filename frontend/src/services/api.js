@@ -14,6 +14,8 @@ const authAxios = async (getIdToken) => {
 // Restaurants
 export const getRestaurants = (params = {}) => axios.get(`${API_URL}/restaurants`, { params });
 export const getRestaurantById = (id) => axios.get(`${API_URL}/restaurants/${id}`);
+export const getAvailableCuisines = () => axios.get(`${API_URL}/restaurants/cuisines`);
+export const getProducts = (params = {}) => axios.get(`${API_URL}/products`, { params });
 export const createRestaurant = async (data, getIdToken) => {
   const api = await authAxios(getIdToken);
   return api.post('/restaurants', data);
@@ -80,3 +82,34 @@ export const deleteUser = async (userId, getIdToken) => {
   const api = await authAxios(getIdToken);
   return api.delete(`/users/${userId}`);
 };
+
+// ─── Seller API (JWT-based, no Firebase) ─────────────────────────────────────
+const sellerAxios = () => {
+  const token = localStorage.getItem('sellerToken');
+  return axios.create({
+    baseURL: API_URL,
+    headers: { Authorization: `Bearer ${token}` }
+  });
+};
+
+export const sellerLogin = (email, password) =>
+  axios.post(`${API_URL}/seller/login`, { email, password });
+
+export const sellerRegister = (data) =>
+  axios.post(`${API_URL}/seller/register`, data);
+
+export const approveSeller = async (userId, isApproved, getIdToken) => {
+  const api = await authAxios(getIdToken);
+  return api.put(`/users/${userId}/approve`, { isApproved });
+};
+
+export const getSellerProfile = () => sellerAxios().get('/seller/profile');
+export const getSellerRestaurant = () => sellerAxios().get('/seller/restaurant');
+export const updateSellerRestaurant = (data) => sellerAxios().put('/seller/restaurant', data);
+export const getSellerMenu = () => sellerAxios().get('/seller/menu');
+export const addSellerMenuItem = (data) => sellerAxios().post('/seller/menu', data);
+export const updateSellerMenuItem = (id, data) => sellerAxios().put(`/seller/menu/${id}`, data);
+export const deleteSellerMenuItem = (id) => sellerAxios().delete(`/seller/menu/${id}`);
+export const getSellerOrders = () => sellerAxios().get('/seller/orders');
+export const updateSellerOrderStatus = (id, status) => sellerAxios().put(`/seller/orders/${id}`, { status });
+export const getSellerStats = () => sellerAxios().get('/seller/stats');

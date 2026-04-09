@@ -1,0 +1,15 @@
+node_modules/
+.env
+.history/
+*.log
+dist/
+build/
+.DS_Store
+backend/config/serviceAccountKey.json
+frontend/dist/
+frontend/build/
+backend/server_error.log
+backend/seed.log
+frontend/build_log.txt
+frontend/build_log2.txt
+frontend/vite_build_log.txt

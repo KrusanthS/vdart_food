@@ -1,6 +1,6 @@
 import React from 'react';
 
-const categories = ['All', 'Food', 'Medical', 'Flowers'];
+const categories = ['All', 'Indian', 'Italian', 'Burgers', 'Chinese', 'Desserts', 'Beverages'];
 
 const CategoryFilter = ({ activeCategory, setActiveCategory }) => {
     return (
