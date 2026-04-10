@@ -15,6 +15,8 @@ vdartFood is a high-performance, full-stack food delivery application designed w
 - **Elegant UI:** Modern glassmorphism design with fluid animations.
 - **Restaurant Discovery:** Explore local eateries with high-quality visual menus.
 - **Smart Cart:** Dynamic item management with real-time updates.
+- **Fast Ordering:** New "Buy Now" button for instant redirection to checkout.
+- **Essential Products:** dedicated marketplace for food, medical, and beverage essentials.
 - **Secure Checkout:** Streamlined flow for quick food ordering.
 - **Order Tracking:** Real-time feedback on order status.
 
